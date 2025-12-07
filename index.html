@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Animated Gradient Stopwatch</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter",
+        -sans-serif;
+    }
+
+    /* ---------------- PAGE BACKGROUND ---------------- */
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #e5e7eb;
+      background: radial-gradient(circle at top left, #111827 0, #020617 55%);
+      overflow: hidden;
+    }
+
+    /* Animated multi-color gradient layer */
+    .animated-bg {
+      position: fixed;
+      inset: -40%;
+      background: linear-gradient(
+        120deg,
+        #22c55e,
+        #22d3ee,
+        #6366f1,
+        #f97316,
+        #ec4899
+      );
+      background-size: 400% 400%;
+      filter: blur(38px);
+      opacity: 0.85;
+      animation: bgShift 26s ease-in-out infinite;
+      z-index: -2;
+    }
+
+    @keyframes bgShift {
+      0% {
+        background-position: 0% 0%;
+      }
+      50% {
+        background-position: 100% 100%;
+      }
+      100% {
+        background-position: 0% 0%;
+      }
+    }
+
+    /* Dark overlay to keep text readable */
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #020617aa 0, #020617 60%);
+      z-index: -1;
+    }
+
+    /* ---------------- CARD ---------------- */
+    .card {
+      width: min(540px, 100%);
+      border-radius: 26px;
+      padding: 24px 26px 18px;
+      background: linear-gradient(
+        145deg,
+        rgba(15, 23, 42, 0.94),
+        rgba(15, 23, 42, 0.78)
+      );
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow:
+        0 28px 90px rgba(15, 23, 42, 0.95),
+        0 0 0 1px rgba(15, 23, 42, 0.8);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card::before {
+      /* animated gradient border glow */
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      background: conic-gradient(
+        from 120deg,
+        rgba(56, 189, 248, 0.2),
+        rgba(129, 140, 248, 0.45),
+        rgba(236, 72, 153, 0.3),
+        rgba(52, 211, 153, 0.35),
+        rgba(56, 189, 248, 0.2)
+      );
+      mix-blend-mode: screen;
+      opacity: 0;
+      animation: borderSpin 12s linear infinite;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .card.running {
+      transform: translateY(-4px);
+      box-shadow:
+        0 32px 110px rgba(15, 23, 42, 1),
+        0 0 0 1px rgba(59, 130, 246, 0.8);
+    }
+
+    .card.running::before {
+      opacity: 1;
+    }
+
+    @keyframes borderSpin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* inner content wrapper to hide glow overflow */
+    .card-inner {
+      position: relative;
+      border-radius: inherit;
+      background: radial-gradient(circle at top left, #020617aa 0, #020617 55%);
+      padding: 2px;
+    }
+
+    /* ---------------- HEADER ---------------- */
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .task-label {
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      color: #a5b4fc;
+      margin-bottom: 4px;
+    }
+
+    .heading {
+      font-size: 1.26rem;
+      font-weight: 600;
+      color: #f9fafb;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: radial-gradient(
+        circle at top left,
+        rgba(16, 185, 129, 0.18),
+        rgba(56, 189, 248, 0.2)
+      );
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #e0f2fe;
+      box-shadow: 0 10px 28px rgba(8, 47, 73, 0.9);
+    }
+
+    .pill-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulseDot 1.2s ease-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0% {
+        transform: scale(0.6);
+        opacity: 1;
+      }
+      60% {
+        transform: scale(1.4);
+        opacity: 0.35;
+      }
+      100% {
+        transform: scale(0.9);
+        opacity: 1;
+      }
+    }
+
+    /* ---------------- TIMER AREA ---------------- */
+    .timer-shell {
+      margin-top: 12px;
+      padding: 18px 18px 16px;
+      border-radius: 22px;
+      position: relative;
+      background: radial-gradient(circle at 0% 0%, #1d2645, #020617 70%);
+      border: 1px solid rgba(129, 140, 248, 0.7);
+      box-shadow:
+        inset 0 0 45px rgba(15, 23, 42, 0.98),
+        0 0 40px rgba(59, 130, 246, 0.55);
+      overflow: hidden;
+    }
+
+    /* soft glowing orb behind time */
+    .timer-shell::before {
+      content: "";
+      position: absolute;
+      width: 220%;
+      height: 220%;
+      left: 50%;
+      top: 60%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(
+        circle at center,
+        rgba(56, 189, 248, 0.35),
+        transparent 55%
+      );
+      opacity: 0.3;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .timer-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #93c5fd;
+      position: relative;
+      z-index: 1;
+    }
+
+    .time-display {
+      position: relative;
+      margin-top: 18px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+      z-index: 1;
+    }
+
+    .time-main {
+      font-size: 2.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: #f9fafb;
+      text-shadow: 0 14px 40px rgba(15, 23, 42, 1);
+      transition: transform 0.18s ease, text-shadow 0.18s ease;
+    }
+
+    .card.running .time-main {
+      transform: scale(1.03);
+      text-shadow:
+        0 0 18px rgba(56, 189, 248, 0.85),
+        0 12px 35px rgba(15, 23, 42, 1);
+    }
+
+    .time-ms {
+      font-size: 1.2rem;
+      margin-left: 6px;
+      color: #bfdbfe;
+    }
+
+    .timer-hint {
+      margin-top: 10px;
+      text-align: right;
+      font-size: 0.72rem;
+      color: #9ca3af;
+      position: relative;
+      z-index: 1;
+    }
+
+    .timer-hint b {
+      color: #e5e7eb;
+    }
+
+    /* ---------------- CONTROLS ---------------- */
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    button {
+      flex: 1;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      padding: 11px 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s ease, box-shadow 0.16s ease,
+        filter 0.16s ease, background 0.16s ease;
+    }
+
+    button span.icon {
+      font-size: 1rem;
+    }
+
+    button::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0 0, #ffffff33, transparent 55%);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    button:hover:not(:disabled)::after {
+      opacity: 1;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #eafff4;
+      box-shadow: 0 16px 40px rgba(22, 163, 74, 0.75);
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #eff6ff;
+      box-shadow: 0 16px 40px rgba(37, 99, 235, 0.75);
+    }
+
+    .btn-dark {
+      background: radial-gradient(circle at top left, #020617, #020617 55%);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: #e5e7eb;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.95);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.9);
+      filter: brightness(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+      filter: none;
+    }
+
+    /* ---------------- DIVIDER ---------------- */
+    .divider {
+      margin: 20px 0 10px;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.95);
+    }
+
+    /* ---------------- LAPS ---------------- */
+    .laps-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .laps-header span:first-child {
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+    }
+
+    .laps-list {
+      max-height: 190px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.8) transparent;
+    }
+
+    .laps-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .laps-list::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.8);
+      border-radius: 999px;
+    }
+
+    .lap-item {
+      display: grid;
+      grid-template-columns: 1.4fr 1.3fr 1fr;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.8rem;
+      border-radius: 999px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      border: 1px solid rgba(30, 64, 175, 0.2);
+      background: radial-gradient(circle at top left, #020617, #020617 55%);
+      font-variant-numeric: tabular-nums;
+      position: relative;
+      overflow: hidden;
+      animation: lapIn 0.18s ease-out;
+    }
+
+    .lap-item::before {
+      /* gradient accent line on left */
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(to bottom, #22c55e, #0ea5e9);
+      opacity: 0.3;
+    }
+
+    @keyframes lapIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .lap-label {
+      color: #9ca3af;
+    }
+
+    .lap-time {
+      color: #f9fafb;
+      text-align: right;
+    }
+
+    .lap-diff {
+      text-align: right;
+      color: #6b7280;
+    }
+
+    .lap-item.best {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.55);
+    }
+
+    .lap-item.best::before {
+      background: linear-gradient(to bottom, #22c55e, #4ade80);
+      opacity: 0.9;
+    }
+
+    .lap-item.worst {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.55);
+    }
+
+    .lap-item.worst::before {
+      background: linear-gradient(to bottom, #ef4444, #f97316);
+      opacity: 0.9;
+    }
+
+    .laps-empty {
+      font-size: 0.78rem;
+      color: #6b7280;
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    /* ---------------- FOOTER ---------------- */
+    .footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: #9ca3af;
+      gap: 10px;
+    }
+
+    .footer b {
+      color: #e5e7eb;
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 18px 16px 14px;
+        border-radius: 22px;
+      }
+      .heading {
+        font-size: 1.1rem;
+      }
+      .time-main {
+        font-size: 2.4rem;
+      }
+      .controls {
+        gap: 8px;
+      }
+      .footer {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="animated-bg"></div>
+  <div class="bg-overlay"></div>
+
+  <main class="card" id="card">
+    <div class="card-inner">
+      <!-- HEADER -->
+      <header class="card-header">
+        <div>
+          <div class="task-label">Task 02</div>
+          <div class="heading">Interactive Stopwatch Web App</div>
+        </div>
+        <div class="pill">
+          <span class="pill-dot"></span>
+          LIVE TIMER
+        </div>
+      </header>
+
+      <!-- TIMER DISPLAY -->
+      <section class="timer-shell">
+        <div class="timer-row">
+          <span>Elapsed Time</span>
+          <span id="statusText">Ready</span>
+        </div>
+
+        <div class="time-display">
+          <span class="time-main" id="timeMain">00:00:00</span>
+          <span class="time-ms" id="timeMs">.00</span>
+        </div>
+
+        <div class="timer-hint">
+          Press <b>Space</b> to Start / Pause • <b>L</b> to Lap
+        </div>
+      </section>
+
+      <!-- CONTROLS -->
+      <section class="controls">
+        <button id="startPauseBtn" class="btn-green">
+          <span class="icon" id="startPauseIcon">▶</span>
+          <span id="startPauseLabel">Start</span>
+        </button>
+        <button id="lapBtn" class="btn-blue" disabled>
+          <span class="icon">🏁</span>
+          Lap
+        </button>
+        <button id="resetBtn" class="btn-dark" disabled>
+          <span class="icon">⟲</span>
+          Reset
+        </button>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- LAPS -->
+      <section>
+        <div class="laps-header">
+          <span>Laps</span>
+          <span id="lapsMeta">0 laps</span>
+        </div>
+        <div id="lapsList" class="laps-list">
+          <div class="laps-empty">
+            No laps yet. Start the stopwatch and press <b>Lap</b>.
+          </div>
+        </div>
+      </section>
+
+      <!-- FOOTER -->
+      <footer class="footer">
+        <span>
+          Shortcuts: <b>Space</b> – Start/Pause, <b>L</b> – Lap, <b>R</b> – Reset
+        </span>
+        <span>Built with <b>HTML • CSS • JavaScript</b></span>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    // ---------- ELEMENTS ----------
+    const card = document.getElementById("card");
+    const timeMainEl = document.getElementById("timeMain");
+    const timeMsEl = document.getElementById("timeMs");
+    const statusText = document.getElementById("statusText");
+    const startPauseBtn = document.getElementById("startPauseBtn");
+    const startPauseIcon = document.getElementById("startPauseIcon");
+    const startPauseLabel = document.getElementById("startPauseLabel");
+    const lapBtn = document.getElementById("lapBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const lapsList = document.getElementById("lapsList");
+    const lapsMeta = document.getElementById("lapsMeta");
+
+    // ---------- STATE ----------
+    let isRunning = false;
+    let startTime = 0;
+    let elapsed = 0;
+    let rafId = null;
+    let laps = [];
+
+    // ---------- HELPERS ----------
+    function formatTime(ms) {
+      const totalMs = Math.floor(ms);
+      const totalSec = Math.floor(totalMs / 1000);
+      const hours = Math.floor(totalSec / 3600);
+      const minutes = Math.floor((totalSec % 3600) / 60);
+      const seconds = totalSec % 60;
+      const centis = Math.floor((totalMs % 1000) / 10);
+
+      const hh = String(hours).padStart(2, "0");
+      const mm = String(minutes).padStart(2, "0");
+      const ss = String(seconds).padStart(2, "0");
+      const cs = String(centis).padStart(2, "0");
+      return { hh, mm, ss, cs };
+    }
+
+    function updateDisplay(ms) {
+      const { hh, mm, ss, cs } = formatTime(ms);
+      timeMainEl.textContent = `${hh}:${mm}:${ss}`;
+      timeMsEl.textContent = `.${cs}`;
+    }
+
+    function updateButtons() {
+      if (isRunning) {
+        startPauseLabel.textContent = "Pause";
+        startPauseIcon.textContent = "⏸";
+        lapBtn.disabled = false;
+        resetBtn.disabled = false;
+      } else {
+        startPauseLabel.textContent = elapsed === 0 ? "Start" : "Resume";
+        startPauseIcon.textContent = "▶";
+        lapBtn.disabled = elapsed === 0;
+        resetBtn.disabled = elapsed === 0 && laps.length === 0;
+      }
+    }
+
+    function clearLapsUI() {
+      lapsList.innerHTML =
+        '<div class="laps-empty">No laps yet. Start the stopwatch and press <b>Lap</b>.</div>';
+      lapsMeta.textContent = "0 laps";
+    }
+
+    function renderLaps() {
+      if (!laps.length) {
+        clearLapsUI();
+        return;
+      }
+
+      let best = laps[0];
+      let worst = laps[0];
+      laps.forEach((lap) => {
+        if (lap.duration < best.duration) best = lap;
+        if (lap.duration > worst.duration) worst = lap;
+      });
+
+      lapsList.innerHTML = "";
+      laps.forEach((lap) => {
+        const row = document.createElement("div");
+        row.className = "lap-item";
+        if (lap.id === best.id) row.classList.add("best");
+        if (lap.id === worst.id) row.classList.add("worst");
+
+        const label = document.createElement("div");
+        label.className = "lap-label";
+        label.textContent = `Lap ${lap.id}`;
+
+        const { hh, mm, ss, cs } = formatTime(lap.duration);
+        const timeDiv = document.createElement("div");
+        timeDiv.className = "lap-time";
+        timeDiv.textContent = `${hh}:${mm}:${ss}.${cs}`;
+
+        const diffDiv = document.createElement("div");
+        diffDiv.className = "lap-diff";
+        if (lap.diff === null) {
+          diffDiv.textContent = "—";
+        } else {
+          const sign = lap.diff >= 0 ? "+" : "−";
+          const d = formatTime(Math.abs(lap.diff));
+          diffDiv.textContent = `${sign}${d.mm}:${d.ss}.${d.cs}`;
+        }
+
+        row.appendChild(label);
+        row.appendChild(timeDiv);
+        row.appendChild(diffDiv);
+        lapsList.appendChild(row);
+      });
+
+      lapsMeta.textContent = `${laps.length} lap${laps.length > 1 ? "s" : ""}`;
+      lapsList.scrollTop = lapsList.scrollHeight;
+    }
+
+    // ---------- TIMER ----------
+    function tick(now) {
+      if (!isRunning) return;
+      elapsed = now - startTime;
+      updateDisplay(elapsed);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      startTime = performance.now() - elapsed;
+      statusText.textContent = "Running";
+      card.classList.add("running");
+      rafId = requestAnimationFrame(tick);
+      updateButtons();
+    }
+
+    function pauseTimer() {
+      if (!isRunning) return;
+      isRunning = false;
+      cancelAnimationFrame(rafId);
+      statusText.textContent = "Paused";
+      card.classList.remove("running");
+      updateButtons();
+    }
+
+    function resetTimer() {
+      isRunning = false;
+      cancelAnimationFrame(rafId);
+      elapsed = 0;
+      laps = [];
+      updateDisplay(0);
+      clearLapsUI();
+      statusText.textContent = "Ready";
+      card.classList.remove("running");
+      updateButtons();
+    }
+
+    function addLap() {
+      if (!elapsed) return;
+      const lastLap = laps[laps.length - 1];
+      const lastTotal = lastLap ? lastLap.total : 0;
+      const duration = elapsed - lastTotal;
+
+      const lap = {
+        id: laps.length + 1,
+        duration,
+        total: elapsed,
+        diff: lastLap ? duration - lastLap.duration : null,
+      };
+
+      laps.push(lap);
+      renderLaps();
+      statusText.textContent = "Lap recorded";
+      updateButtons();
+    }
+
+    // ---------- EVENTS ----------
+    startPauseBtn.addEventListener("click", () => {
+      isRunning ? pauseTimer() : startTimer();
+    });
+
+    lapBtn.addEventListener("click", addLap);
+    resetBtn.addEventListener("click", resetTimer);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        isRunning ? pauseTimer() : startTimer();
+      } else if (e.key.toLowerCase() === "l") {
+        addLap();
+      } else if (e.key.toLowerCase() === "r") {
+        resetTimer();
+      }
+    });
+
+    // ---------- INIT ----------
+    updateDisplay(0);
+    clearLapsUI();
+    updateButtons();
+  </script>
+</body>
+</html>
